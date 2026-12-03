@@ -237,6 +237,26 @@ classdef BRAVOPlatformRequest
                 return
             end
         end
+
+        function response = SetRecordingTimeShift(requester, participant_uid, recording_uid, shift, scale)
+            arguments
+                requester
+                participant_uid
+                recording_uid
+                shift = 0
+                scale = 1.0
+            end
+
+            data.RequestType = 'Recording';
+            data.ParticipantId = participant_uid;
+            data.RecordingId = recording_uid;
+            data.Alignment = shift;
+            data.Scale = scale;
+
+            options = weboptions('HeaderFields', {'X-Secure-API-Key' requester.APIKey;}, 'Timeout', 60);
+            webwrite([requester.ServerAddress '/api/setRecordingTimeShift'], data, options);
+            response = true;
+        end
         
         function response = QueryChronicNeuralActivity(requester, participant_uid, params)
             arguments
