@@ -519,3 +519,35 @@ def calculateMissingLabel(missing, threshold=0, window=2.0, overlap=1.0, fs=100)
     for index in range(len(epochs)):
         missing_label[index] = np.mean(missing[epochs[index]:epochs[index]+window]) > threshold
     return missing_label
+
+# Quadratic Phase Coupling Codes
+def calculateBicoherence(data, fs=250, window=2.0, overlap=1.0, frequency_resolution=0.5):
+    window = int(window * fs)
+    overlap = int(overlap * fs)
+    NFFT = int(fs / frequency_resolution)
+    epochs = getIndices(len(data),window,overlap)
+    frequency = np.fft.rfftfreq(NFFT, d=1/fs)
+
+    _, _, Zxx = signal.stft(data, fs=fs, window='hann', nperseg=window, noverlap=overlap, nfft=NFFT)
+    X = np.asanyarray(Zxx).T  # Shape: (n_segments, num_freqs)
+    num_freqs = X.shape[1]
+
+    bispectrum = np.zeros((num_freqs, num_freqs), dtype=complex)
+    normalization_factor = np.zeros((num_freqs, num_freqs), dtype=float)
+
+    for i in range(num_freqs):
+        for j in range(num_freqs):
+            if (i + j) < num_freqs:
+                triad_product = X[:, i] * X[:, j] * np.conj(X[:, i + j])
+                bispectrum[i, j] = np.mean(triad_product)
+                p12 = np.mean(np.abs(X[:, i] * X[:, j]) ** 2)
+                p3 = np.mean(np.abs(X[:, i + j]) ** 2)
+                normalization_factor[i, j] = np.sqrt(p12 * p3)
+
+    with np.errstate(divide='ignore', invalid='ignore'):
+        bicoh = np.abs(bispectrum) / normalization_factor
+        bicoh[np.isnan(bicoh)] = 0.0
+
+    # b2
+    bicoh = bicoh ** 2
+    return frequency, bicoh
