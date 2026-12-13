@@ -518,6 +518,33 @@ class BRAVOPlatformRequest:
             else:
                 raise Exception(f"Network Error: {response.status_code}")
 
+    def queryNeuralActivitySummary(self, participant_uid, request_type="RequestAll", config=None):
+        """Return a summary of neural activity for a participant.
+
+        :param participant_uid: Unique identifier for the participant.
+        :type participant_uid: str
+        :param request_type: Type of request to make.
+        :type request_type: str
+        :param config: Optional processing configuration.
+        :type config: dict or None
+        :return: Neural activity summary payload.
+        :rtype: dict or list
+        :raises Exception: If the request fails.
+        """
+        TimezoneName = datetime.datetime.now().astimezone().tzname()
+        form = {"ParticipantId": participant_uid, "RequestType": request_type, "TimezoneName": TimezoneName}
+        if config:
+            form["ProcessingConfiguration"] = config
+        response = self.query("/api/v2/queryNeuralActivitySummary", data=form)
+        if response.status_code == 200:
+            payload = response.json()
+            return payload
+        else:
+            if response.status_code == 400:
+                raise Exception(f"Network Error: {response.json()}")
+            else:
+                raise Exception(f"Network Error: {response.status_code}")
+
     def QueryRawTimeseries(self, participant_uid, recording_uid=None):
         """Fetch raw time-series data for one participant or specific recording.
 
